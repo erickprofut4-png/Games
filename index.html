@@ -1,0 +1,1580 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Central de Jogos // Cyber-Neon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    /* Paleta e variáveis Cyber-Neon */
+    :root {
+      --bg: #060612;
+      --bg-elev: #0c0d22;
+      --cyan: #00f3ff;
+      --pink: #ff007f;
+      --purple: #9d00ff;
+      --green: #00ff9d;
+      --red: #ff2a5f;
+      --amber: #ffb800;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(157, 0, 255, 0.16), transparent 38%),
+        radial-gradient(circle at 88% 12%, rgba(0, 243, 255, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(255, 0, 127, 0.14), transparent 45%);
+      color: #f4f6ff;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Orbitron', 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .neon-panel {
+      background: rgba(12, 13, 34, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 243, 255, 0.25);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), 0 0 22px rgba(0, 243, 255, 0.08);
+    }
+
+    .game-card {
+      background: linear-gradient(160deg, rgba(19, 20, 48, 0.96), rgba(9, 10, 26, 0.96));
+      border: 1px solid rgba(0, 243, 255, 0.22);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--cyan);
+      box-shadow: 0 10px 28px rgba(0, 243, 255, 0.18), 0 0 22px rgba(157, 0, 255, 0.18);
+    }
+
+    .glow-cyan {
+      box-shadow: 0 0 18px rgba(0, 243, 255, 0.38);
+    }
+
+    .glow-pink {
+      box-shadow: 0 0 18px rgba(255, 0, 127, 0.38);
+    }
+
+    .glow-purple {
+      box-shadow: 0 0 18px rgba(157, 0, 255, 0.38);
+    }
+
+    /* Botão grande PRÓXIMO na parte inferior dos quizzes */
+    .btn-next-big {
+      width: 100%;
+      margin-top: 20px;
+      padding: 18px 24px;
+      border-radius: 16px;
+      background: linear-gradient(90deg, var(--cyan), #69f8ff);
+      color: #060612;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1.05rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      box-shadow: 0 0 26px rgba(0, 243, 255, 0.45);
+      transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .btn-next-big:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+      box-shadow: 0 0 34px rgba(0, 243, 255, 0.65);
+    }
+
+    /* Tabuleiro de Dama 8x8 */
+    .dama-board {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      max-width: 440px;
+      border: 2px solid var(--cyan);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 0 26px rgba(0, 243, 255, 0.28);
+    }
+
+    .dama-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      user-select: none;
+    }
+
+    .dama-cell.light {
+      background: #1b1e3b;
+    }
+
+    .dama-cell.dark {
+      background: #080917;
+    }
+
+    .dama-cell.valid-move::after {
+      content: "";
+      width: 34%;
+      height: 34%;
+      border-radius: 9999px;
+      background: rgba(0, 255, 157, 0.65);
+      box-shadow: 0 0 12px var(--green);
+    }
+
+    .dama-cell.valid-capture::after {
+      content: "";
+      width: 78%;
+      height: 78%;
+      border-radius: 9999px;
+      border: 3px solid var(--pink);
+      box-shadow: inset 0 0 10px rgba(255, 0, 127, 0.45);
+    }
+
+    .dama-piece {
+      width: 74%;
+      height: 74%;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      transition: transform 0.14s ease;
+    }
+
+    .dama-piece.p1 {
+      background: radial-gradient(circle at 30% 30%, #80fbff, var(--cyan));
+      color: #060612;
+      box-shadow: 0 0 12px rgba(0, 243, 255, 0.65);
+    }
+
+    .dama-piece.p2 {
+      background: radial-gradient(circle at 30% 30%, #ff82c4, var(--pink));
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(255, 0, 127, 0.65);
+    }
+
+    .dama-piece.king::before {
+      content: "♛";
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .dama-cell.selected .dama-piece {
+      transform: scale(1.1);
+      outline: 3px solid #ffffff;
+    }
+
+    /* Campo tático 4-3-3 do Monte Seu Time */
+    .pitch-box {
+      min-height: 490px;
+      border-radius: 18px;
+      padding: 18px 12px;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 255, 157, 0.05) 0px,
+          rgba(0, 255, 157, 0.05) 54px,
+          rgba(0, 243, 255, 0.03) 54px,
+          rgba(0, 243, 255, 0.03) 108px
+        ),
+        linear-gradient(180deg, #091d1c, #07121c);
+      border: 2px solid rgba(0, 243, 255, 0.36);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .slot-btn {
+      width: 98px;
+      min-height: 86px;
+      border-radius: 14px;
+      padding: 8px 6px;
+      background: rgba(6, 6, 18, 0.88);
+      border: 1.5px dashed rgba(0, 243, 255, 0.48);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .slot-btn.filled {
+      border-style: solid;
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 243, 255, 0.24);
+    }
+
+    .slot-btn.active-slot {
+      border-style: solid;
+      border-color: var(--pink);
+      box-shadow: 0 0 18px rgba(255, 0, 127, 0.5);
+      transform: scale(1.04);
+    }
+
+    @keyframes pulseDanger {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    .timer-pulse {
+      animation: pulseDanger 0.9s infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col">
+
+  <!-- Barra de Navegação Superior Fixa -->
+  <header id="top-bar" class="sticky top-0 z-40 bg-[#060612]/90 backdrop-blur-xl border-b border-cyan-500/25">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <button type="button" onclick="returnToHome()" class="flex items-center gap-2.5 text-left cursor-pointer shrink-0">
+        <span class="w-3 h-3 rounded-full bg-[#ff007f] shadow-[0_0_12px_#ff007f]"></span>
+        <span class="font-display font-black text-sm sm:text-lg tracking-wider text-[#00f3ff] uppercase">
+          Central de Jogos // Cyber-Neon
+        </span>
+      </button>
+
+      <nav id="top-nav" aria-label="Navegação de Jogos" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1">
+        <button type="button" data-nav="home" onclick="returnToHome()" class="nav-btn px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition cursor-pointer bg-[#00f3ff] text-[#060612]">
+          Início
+        </button>
+        <button type="button" data-nav="dama" onclick="openGame('dama')" class="nav-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer bg-white/5 text-slate-300 border border-white/10 hover:border-[#00f3ff] hover:text-white">
+          Dama
+        </button>
+        <button type="button" data-nav="forca" onclick="openGame('forca')" class="nav-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer bg-white/5 text-slate-300 border border-white/10 hover:border-[#00f3ff] hover:text-white">
+          Forca
+        </button>
+        <button type="button" data-nav="bandeiras" onclick="openGame('bandeiras')" class="nav-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer bg-white/5 text-slate-300 border border-white/10 hover:border-[#00f3ff] hover:text-white">
+          Adivinhe a Bandeira
+        </button>
+        <button type="button" data-nav="quiz" onclick="openGame('quiz')" class="nav-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer bg-white/5 text-slate-300 border border-white/10 hover:border-[#00f3ff] hover:text-white">
+          Quiz de Futebol
+        </button>
+        <button type="button" data-nav="adedonha" onclick="openGame('adedonha')" class="nav-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer bg-white/5 text-slate-300 border border-white/10 hover:border-[#00f3ff] hover:text-white">
+          Adedonha
+        </button>
+        <button type="button" data-nav="time" onclick="openGame('time')" class="nav-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer bg-white/5 text-slate-300 border border-white/10 hover:border-[#00f3ff] hover:text-white">
+          Monte Seu Time
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Tela Inicial Limpa com os 6 Cards Clicáveis -->
+  <main id="home-view" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+    <section class="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+      <div class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest text-[#ff007f] bg-[#ff007f]/10 border border-[#ff007f]/45 mb-3">
+        Arcade Cyber-Neon // 6 Modos
+      </div>
+      <h1 class="font-display text-3xl sm:text-5xl font-black tracking-tight bg-gradient-to-r from-[#00f3ff] via-white to-[#ff007f] bg-clip-text text-transparent">
+        Central de Jogos
+      </h1>
+      <p class="text-slate-300 text-sm sm:text-base mt-2.5">
+        Toque em qualquer card abaixo ou use a barra superior para entrar diretamente no modo foco em tela cheia.
+      </p>
+    </section>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      <button type="button" onclick="openGame('dama')" class="game-card rounded-2xl p-5 flex flex-col justify-between text-left cursor-pointer">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-2xl">♟️</span>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#00f3ff]/10 text-[#00f3ff] border border-[#00f3ff]/30">
+              Tabuleiro 8x8
+            </span>
+          </div>
+          <h2 class="text-xl font-black text-white mb-1.5">Dama</h2>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Tabuleiro 8x8 sem captura obrigatória, promoção a dama real (♛), contagem de peças e turnos.
+          </p>
+        </div>
+        <span class="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#00f3ff]">
+          Entrar no modo foco →
+        </span>
+      </button>
+
+      <button type="button" onclick="openGame('forca')" class="game-card rounded-2xl p-5 flex flex-col justify-between text-left cursor-pointer">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-2xl">🔤</span>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#ff007f]/10 text-[#ff007f] border border-[#ff007f]/30">
+              6 Vidas
+            </span>
+          </div>
+          <h2 class="text-xl font-black text-white mb-1.5">Forca</h2>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Desenho progressivo em SVG, dicas temáticas, teclado interativo A-Z e limite de 6 erros.
+          </p>
+        </div>
+        <span class="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#00f3ff]">
+          Entrar no modo foco →
+        </span>
+      </button>
+
+      <button type="button" onclick="openGame('bandeiras')" class="game-card rounded-2xl p-5 flex flex-col justify-between text-left cursor-pointer">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-2xl">🚩</span>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#9d00ff]/15 text-purple-200 border border-[#9d00ff]/40">
+              Médio & Difícil
+            </span>
+          </div>
+          <h2 class="text-xl font-black text-white mb-1.5">Adivinhe a Bandeira</h2>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Bandeiras em SVG nítido, escolha direta sem digitação, correção verde/vermelho, IA corretora e PRÓXIMO.
+          </p>
+        </div>
+        <span class="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#00f3ff]">
+          Entrar no modo foco →
+        </span>
+      </button>
+
+      <button type="button" onclick="openGame('quiz')" class="game-card rounded-2xl p-5 flex flex-col justify-between text-left cursor-pointer">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-2xl">⚽</span>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-400/10 text-[#00ff9d] border border-[#00ff9d]/35">
+              3 Níveis • Sem Repetir
+            </span>
+          </div>
+          <h2 class="text-xl font-black text-white mb-1.5">Quiz de Futebol</h2>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Fácil, Médio e Difícil com fila embaralhada sem repetição, destaque imediato verde/vermelho e PRÓXIMO.
+          </p>
+        </div>
+        <span class="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#00f3ff]">
+          Entrar no modo foco →
+        </span>
+      </button>
+
+      <button type="button" onclick="openGame('adedonha')" class="game-card rounded-2xl p-5 flex flex-col justify-between text-left cursor-pointer">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-2xl">⏱️</span>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#ff007f]/10 text-[#ff007f] border border-[#ff007f]/30">
+              2:00 Cronômetro
+            </span>
+          </div>
+          <h2 class="text-xl font-black text-white mb-1.5">Adedonha</h2>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Cronômetro regressivo de 2:00 minutos, filtro anti-invenção e botões para Validar (+10) ou Contestar (0).
+          </p>
+        </div>
+        <span class="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#00f3ff]">
+          Entrar no modo foco →
+        </span>
+      </button>
+
+      <button type="button" onclick="openGame('time')" class="game-card rounded-2xl p-5 flex flex-col justify-between text-left cursor-pointer">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-2xl">🏟️</span>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#00f3ff]/10 text-[#00f3ff] border border-[#00f3ff]/30">
+              Elencos por Posição
+            </span>
+          </div>
+          <h2 class="text-xl font-black text-white mb-1.5">Monte Seu Time</h2>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Campo tático clicável com listas exclusivas ordenadas do maior ao menor GER, incluindo CR7, Neymar e Messi.
+          </p>
+        </div>
+        <span class="mt-5 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#00f3ff]">
+          Entrar no modo foco →
+        </span>
+      </button>
+    </section>
+  </main>
+
+  <!-- Modo Foco em Tela Cheia (#stage-view) -->
+  <section id="stage-view" class="hidden fixed inset-0 z-50 bg-[#060612] overflow-y-auto px-3 sm:px-6 py-5 sm:py-7" aria-live="polite">
+    <div class="max-w-6xl mx-auto">
+      <div class="flex items-start justify-between gap-4 mb-5">
+        <div>
+          <h2 id="stage-title" class="font-display text-2xl sm:text-3xl font-black text-white">Jogo</h2>
+          <p id="stage-subtitle" class="text-xs sm:text-sm text-slate-300 mt-1"></p>
+        </div>
+
+        <!-- Botão '✕' com a legenda 'voltar pra tela inicial' logo abaixo -->
+        <div class="flex flex-col items-center shrink-0">
+          <button
+            type="button"
+            onclick="returnToHome()"
+            aria-label="Voltar pra tela inicial"
+            class="w-12 h-12 rounded-2xl bg-[#ff007f]/15 hover:bg-[#ff007f] text-white hover:text-[#060612] border border-[#ff007f] font-black text-xl flex items-center justify-center glow-pink transition cursor-pointer"
+          >
+            ✕
+          </button>
+          <span class="text-[11px] font-bold text-slate-300 text-center leading-tight mt-1.5 max-w-[92px]">
+            voltar pra tela inicial
+          </span>
+        </div>
+      </div>
+
+      <div id="stage-content"></div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      const homeView = document.getElementById("home-view");
+      const stageView = document.getElementById("stage-view");
+      const stageTitle = document.getElementById("stage-title");
+      const stageSubtitle = document.getElementById("stage-subtitle");
+      const stageContent = document.getElementById("stage-content");
+
+      const GAME_META = {
+        dama: {
+          title: "Dama",
+          subtitle: "Tabuleiro 8x8 • Captura opcional • Promoção a dama real (♛) • Contagem de peças"
+        },
+        forca: {
+          title: "Forca",
+          subtitle: "Desenho progressivo em SVG • Dicas • Teclado interativo A-Z até 6 erros"
+        },
+        bandeiras: {
+          title: "Adivinhe a Bandeira",
+          subtitle: "Níveis Médio e Difícil • Seleção direta • IA Corretora + PRÓXIMO"
+        },
+        quiz: {
+          title: "Quiz de Futebol",
+          subtitle: "Fácil, Médio e Difícil • Fila embaralhada sem repetição • Correção imediata + PRÓXIMO"
+        },
+        adedonha: {
+          title: "Adedonha",
+          subtitle: "Cronômetro de 2:00 minutos • Filtro anti-invenção • Validar (+10) ou Contestar (0)"
+        },
+        time: {
+          title: "Monte Seu Time",
+          subtitle: "Clique numa posição do campo para listar jogadores exclusivos do maior para o menor GER"
+        }
+      };
+
+      let adedonhaTimer = null;
+
+      function syncNav(activeKey) {
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          const isMatch = btn.dataset.nav === activeKey;
+          btn.className = isMatch
+            ? "nav-btn px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition cursor-pointer bg-[#00f3ff] text-[#060612]"
+            : "nav-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer bg-white/5 text-slate-300 border border-white/10 hover:border-[#00f3ff] hover:text-white";
+        });
+      }
+
+      window.openGame = function (gameKey) {
+        if (!GAME_META[gameKey]) return;
+        clearInterval(adedonhaTimer);
+        homeView.classList.add("hidden");
+        stageView.classList.remove("hidden");
+        stageView.scrollTop = 0;
+        syncNav(gameKey);
+
+        stageTitle.textContent = GAME_META[gameKey].title;
+        stageSubtitle.textContent = GAME_META[gameKey].subtitle;
+        stageContent.innerHTML = "";
+
+        if (gameKey === "dama") startDama();
+        else if (gameKey === "forca") startForca();
+        else if (gameKey === "bandeiras") startBandeiras();
+        else if (gameKey === "quiz") startQuiz();
+        else if (gameKey === "adedonha") startAdedonha();
+        else if (gameKey === "time") startMonteTime();
+      };
+
+      window.returnToHome = function () {
+        clearInterval(adedonhaTimer);
+        stageView.classList.add("hidden");
+        stageContent.innerHTML = "";
+        homeView.classList.remove("hidden");
+        syncNav("home");
+      };
+
+      function normalizeStr(text) {
+        return (text || "")
+          .trim()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toUpperCase();
+      }
+
+      function shuffleCopy(list) {
+        const arr = list.slice();
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      // =========================================================
+      // 1. DAMA (8x8 sem captura obrigatória, dama real, contagem)
+      // =========================================================
+      function startDama() {
+        let board = Array.from({ length: 8 }, (_, r) =>
+          Array.from({ length: 8 }, (_, c) => {
+            if ((r + c) % 2 === 1) {
+              if (r < 3) return { player: 2, king: false };
+              if (r > 4) return { player: 1, king: false };
+            }
+            return null;
+          })
+        );
+        let turn = 1;
+        let turnCount = 1;
+        let selected = null;
+        let moves = [];
+        let message = "Turno 1 — Jogador 1 (Ciano). Captura é opcional.";
+
+        function computeMoves(r, c) {
+          const piece = board[r][c];
+          if (!piece || piece.player !== turn) return [];
+          const found = [];
+          const dirs = [];
+          if (piece.player === 1 || piece.king) dirs.push([-1, -1], [-1, 1]);
+          if (piece.player === 2 || piece.king) dirs.push([1, -1], [1, 1]);
+
+          if (!piece.king) {
+            for (const [dr, dc] of dirs) {
+              const nr = r + dr;
+              const nc = c + dc;
+              if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && !board[nr][nc]) {
+                found.push({ r: nr, c: nc, cap: null });
+              }
+              const jr = r + dr * 2;
+              const jc = c + dc * 2;
+              if (
+                jr >= 0 && jr < 8 && jc >= 0 && jc < 8 &&
+                board[nr]?.[nc] &&
+                board[nr][nc].player !== piece.player &&
+                !board[jr][jc]
+              ) {
+                found.push({ r: jr, c: jc, cap: { r: nr, c: nc } });
+              }
+            }
+          } else {
+            for (const [dr, dc] of dirs) {
+              let nr = r + dr;
+              let nc = c + dc;
+              let enemy = null;
+              while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+                const cell = board[nr][nc];
+                if (!cell) {
+                  found.push({ r: nr, c: nc, cap: enemy });
+                } else {
+                  if (cell.player === piece.player || enemy) break;
+                  enemy = { r: nr, c: nc };
+                }
+                nr += dr;
+                nc += dc;
+              }
+            }
+          }
+          return found;
+        }
+
+        function countSide(playerNum) {
+          let total = 0;
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              if (board[r][c]?.player === playerNum) total++;
+            }
+          }
+          return total;
+        }
+
+        function render() {
+          const p1Left = countSide(1);
+          const p2Left = countSide(2);
+
+          stageContent.innerHTML = `
+            <div class="neon-panel rounded-2xl p-4 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-extrabold">
+                  <span class="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/15">
+                    Turno #${turnCount}: <strong class="${turn === 1 ? "text-[#00f3ff]" : "text-[#ff007f]"}">${turn === 1 ? "Jogador 1 (Ciano)" : "Jogador 2 (Rosa)"}</strong>
+                  </span>
+                  <span class="px-3.5 py-1.5 rounded-full bg-[#00f3ff]/10 border border-[#00f3ff]/35 text-[#00f3ff]">
+                    Peças Ciano: ${p1Left}
+                  </span>
+                  <span class="px-3.5 py-1.5 rounded-full bg-[#ff007f]/10 border border-[#ff007f]/35 text-[#ff007f]">
+                    Peças Rosa: ${p2Left}
+                  </span>
+                </div>
+                <button type="button" onclick="window.__restartDama()" class="px-4 py-2 rounded-xl bg-[#00f3ff] text-[#060612] font-extrabold text-xs sm:text-sm glow-cyan cursor-pointer">
+                  Reiniciar Partida
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-7 flex justify-center">
+                  <div id="dama-grid" class="dama-board"></div>
+                </div>
+                <div class="lg:col-span-5 rounded-2xl bg-white/[0.03] border border-white/10 p-4 sm:p-5 space-y-3">
+                  <h3 class="font-display text-base font-black text-[#00f3ff]">Painel da Partida</h3>
+                  <p class="text-sm text-white font-semibold leading-relaxed">${message}</p>
+                  <ul class="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc pl-5">
+                    <li>Captura não é obrigatória em nenhuma jogada.</li>
+                    <li>Ao alcançar a última linha, a peça vira <strong>Dama Real (♛)</strong>.</li>
+                    <li>Vence quem zerar as peças adversárias.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          `;
+
+          const grid = document.getElementById("dama-grid");
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              const cell = document.createElement("div");
+              const isDark = (r + c) % 2 === 1;
+              cell.className = `dama-cell ${isDark ? "dark" : "light"}`;
+              if (selected && selected.r === r && selected.c === c) {
+                cell.classList.add("selected");
+              }
+              const hitMove = moves.find((m) => m.r === r && m.c === c);
+              if (hitMove) {
+                cell.classList.add(hitMove.cap ? "valid-capture" : "valid-move");
+              }
+              const piece = board[r][c];
+              if (piece) {
+                const pEl = document.createElement("div");
+                pEl.className = `dama-piece p${piece.player} ${piece.king ? "king" : ""}`;
+                cell.appendChild(pEl);
+              }
+              cell.addEventListener("click", () => handleClick(r, c));
+              grid.appendChild(cell);
+            }
+          }
+        }
+
+        function handleClick(r, c) {
+          const hitMove = moves.find((m) => m.r === r && m.c === c);
+          if (selected && hitMove) {
+            const moving = board[selected.r][selected.c];
+            board[selected.r][selected.c] = null;
+            board[r][c] = moving;
+            if (hitMove.cap) {
+              board[hitMove.cap.r][hitMove.cap.c] = null;
+            }
+            if ((moving.player === 1 && r === 0) || (moving.player === 2 && r === 7)) {
+              moving.king = true;
+            }
+            selected = null;
+            moves = [];
+
+            const c1 = countSide(1);
+            const c2 = countSide(2);
+            if (c2 === 0) {
+              message = `🏆 Vitória do Jogador 1 (Ciano) no turno ${turnCount}!`;
+            } else if (c1 === 0) {
+              message = `🏆 Vitória do Jogador 2 (Rosa) no turno ${turnCount}!`;
+            } else {
+              turn = turn === 1 ? 2 : 1;
+              turnCount++;
+              message = `Turno ${turnCount} — ${turn === 1 ? "Jogador 1 (Ciano)" : "Jogador 2 (Rosa)"}.`;
+            }
+            render();
+            return;
+          }
+
+          const cell = board[r][c];
+          if (cell && cell.player === turn) {
+            selected = { r, c };
+            moves = computeMoves(r, c);
+            message = moves.length
+              ? "Escolha uma casa marcada para mover."
+              : "Sem movimentos válidos para essa peça.";
+            render();
+          } else {
+            selected = null;
+            moves = [];
+            render();
+          }
+        }
+
+        window.__restartDama = startDama;
+        render();
+      }
+
+      // =========================================================
+      // 2. FORCA (SVG progressivo, dicas, teclado A-Z, 6 erros)
+      // =========================================================
+      const FORCA_BANK = [
+        { word: "GALAXIA", hint: "Conjunto imenso de estrelas e poeira cósmica" },
+        { word: "MARACANA", hint: "Estádio histórico no Rio de Janeiro" },
+        { word: "ALGORITMO", hint: "Sequência de instruções para resolver um problema" },
+        { word: "BUSSOLA", hint: "Instrumento de orientação que indica o norte" },
+        { word: "VULCAO", hint: "Estrutura geológica por onde emerge magma" },
+        { word: "ORQUIDEA", hint: "Flor ornamental de pétalas marcantes" },
+        { word: "SINFONIA", hint: "Composição musical extensa para orquestra" },
+        { word: "ASTRONAUTA", hint: "Profissional treinado para viajar ao espaço" }
+      ];
+
+      function startForca() {
+        const entry = FORCA_BANK[Math.floor(Math.random() * FORCA_BANK.length)];
+        const letters = entry.word.split("");
+        const guessed = new Set();
+        let errors = 0;
+        const maxErrors = 6;
+
+        function render() {
+          const won = letters.every((ch) => guessed.has(ch));
+          const lost = errors >= maxErrors && !won;
+          const finished = won || lost;
+          const livesLeft = Math.max(0, maxErrors - errors);
+
+          stageContent.innerHTML = `
+            <div class="neon-panel rounded-2xl p-4 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-extrabold">
+                  <span class="px-3.5 py-1.5 rounded-full bg-[#ff007f]/15 border border-[#ff007f]/40 text-[#ff007f]">
+                    Vidas: ${livesLeft}/${maxErrors} (Erros: ${errors}/${maxErrors})
+                  </span>
+                  <span class="px-3.5 py-1.5 rounded-full bg-[#00f3ff]/10 border border-[#00f3ff]/35 text-[#00f3ff]">
+                    Dica: ${entry.hint}
+                  </span>
+                </div>
+                <button type="button" onclick="window.__newForca()" class="px-4 py-2 rounded-xl bg-[#ff007f] text-white font-extrabold text-xs sm:text-sm glow-pink cursor-pointer">
+                  Nova Palavra
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <div class="md:col-span-4 rounded-2xl bg-[#070718] border border-[#9d00ff]/40 p-4 flex justify-center">
+                  <svg viewBox="0 0 200 220" class="w-44 h-48">
+                    <line x1="20" y1="204" x2="115" y2="204" stroke="#00f3ff" stroke-width="5" stroke-linecap="round" />
+                    <line x1="65" y1="204" x2="65" y2="20" stroke="#00f3ff" stroke-width="5" stroke-linecap="round" />
+                    <line x1="65" y1="20" x2="145" y2="20" stroke="#00f3ff" stroke-width="5" stroke-linecap="round" />
+                    <line x1="145" y1="20" x2="145" y2="48" stroke="#9d00ff" stroke-width="4" />
+                    ${errors >= 1 ? `<circle cx="145" cy="68" r="20" fill="none" stroke="#ff007f" stroke-width="4" />` : ""}
+                    ${errors >= 2 ? `<line x1="145" y1="88" x2="145" y2="140" stroke="#ff007f" stroke-width="4" />` : ""}
+                    ${errors >= 3 ? `<line x1="145" y1="102" x2="120" y2="126" stroke="#ff007f" stroke-width="4" />` : ""}
+                    ${errors >= 4 ? `<line x1="145" y1="102" x2="170" y2="126" stroke="#ff007f" stroke-width="4" />` : ""}
+                    ${errors >= 5 ? `<line x1="145" y1="140" x2="122" y2="176" stroke="#ff007f" stroke-width="4" />` : ""}
+                    ${errors >= 6 ? `<line x1="145" y1="140" x2="168" y2="176" stroke="#ff007f" stroke-width="4" />` : ""}
+                  </svg>
+                </div>
+
+                <div class="md:col-span-8 space-y-4">
+                  <div class="flex flex-wrap gap-2.5">
+                    ${letters.map((ch) => {
+                      const reveal = guessed.has(ch) || lost;
+                      const missedColor = lost && !guessed.has(ch) ? "text-[#ff2a5f]" : "text-white";
+                      return `<div class="w-10 h-12 border-b-2 border-[#00f3ff] flex items-center justify-center font-display text-xl sm:text-2xl font-black ${missedColor}">${reveal ? ch : ""}</div>`;
+                    }).join("")}
+                  </div>
+
+                  ${finished ? `
+                    <div class="rounded-xl p-3.5 text-sm font-extrabold border ${won ? "bg-emerald-500/15 border-[#00ff9d] text-[#00ff9d]" : "bg-rose-500/15 border-[#ff2a5f] text-[#ff2a5f]"}">
+                      ${won ? "🎉 Parabéns! Você acertou a palavra!" : `💀 Você perdeu! A palavra era ${entry.word}.`}
+                    </div>
+                  ` : ""}
+
+                  <div id="forca-keys" class="grid grid-cols-7 sm:grid-cols-9 gap-2"></div>
+                </div>
+              </div>
+            </div>
+          `;
+
+          const keysContainer = document.getElementById("forca-keys");
+          "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach((ch) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = ch;
+            const used = guessed.has(ch);
+            const isHit = used && letters.includes(ch);
+            btn.disabled = used || finished;
+            btn.className = used
+              ? (isHit
+                ? "h-10 rounded-xl font-black text-sm bg-emerald-500/20 border border-[#00ff9d] text-[#00ff9d]"
+                : "h-10 rounded-xl font-black text-sm bg-rose-500/20 border border-[#ff2a5f] text-[#ff2a5f] opacity-65")
+              : "h-10 rounded-xl font-black text-sm bg-white/5 hover:bg-white/10 border border-white/15 hover:border-[#00f3ff] text-white cursor-pointer";
+            btn.addEventListener("click", () => {
+              guessed.add(ch);
+              if (!letters.includes(ch)) errors++;
+              render();
+            });
+            keysContainer.appendChild(btn);
+          });
+        }
+
+        window.__newForca = startForca;
+        render();
+      }
+
+      // =========================================================
+      // 3. ADIVINHE A BANDEIRA (Médio & Difícil, SVG, IA Corretora + PRÓXIMO)
+      // =========================================================
+      const FLAGS_DATA = {
+        medio: [
+          {
+            name: "Noruega",
+            options: ["Noruega", "Finlândia", "Dinamarca", "Suécia"],
+            svg: `<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#ba0c2f"/><rect x="75" width="40" height="200" fill="#fff"/><rect y="75" width="300" height="40" fill="#fff"/><rect x="85" width="20" height="200" fill="#00205b"/><rect y="85" width="300" height="20" fill="#00205b"/></svg>`
+          },
+          {
+            name: "Finlândia",
+            options: ["Estônia", "Finlândia", "Noruega", "Islândia"],
+            svg: `<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#ffffff"/><rect x="75" width="42" height="200" fill="#003580"/><rect y="79" width="300" height="42" fill="#003580"/></svg>`
+          },
+          {
+            name: "Irlanda",
+            options: ["Costa do Marfim", "Itália", "Irlanda", "Nigéria"],
+            svg: `<svg viewBox="0 0 300 200"><rect width="100" height="200" fill="#169b62"/><rect x="100" width="100" height="200" fill="#ffffff"/><rect x="200" width="100" height="200" fill="#ff883e"/></svg>`
+          },
+          {
+            name: "Bélgica",
+            options: ["Alemanha", "Bélgica", "Romênia", "Chade"],
+            svg: `<svg viewBox="0 0 300 200"><rect width="100" height="200" fill="#000000"/><rect x="100" width="100" height="200" fill="#fae042"/><rect x="200" width="100" height="200" fill="#ed2939"/></svg>`
+          },
+          {
+            name: "Áustria",
+            options: ["Letônia", "Áustria", "Peru", "Polônia"],
+            svg: `<svg viewBox="0 0 300 200"><rect width="300" height="67" fill="#ed2939"/><rect y="67" width="300" height="66" fill="#ffffff"/><rect y="133" width="300" height="67" fill="#ed2939"/></svg>`
+          },
+          {
+            name: "Tailândia",
+            options: ["Costa Rica", "Tailândia", "Coreia do Sul", "Filipinas"],
+            svg: `<svg viewBox="0 0 300 200"><rect width="300" height="33" fill="#a51931"/><rect y="33" width="300" height="33" fill="#f4f5f8"/><rect y="66" width="300" height="68" fill="#2d2a4a"/><rect y="134" width="300" height="33" fill="#f4f5f8"/><rect y="167" width="300" height="33" fill="#a51931"/></svg>`
+          }
+        ],
+        dificil: [
+          {
+            name: "Benim",
+            options: ["Benim", "Gana", "Senegal", "Togo"],
+            svg: `<svg viewBox="0 0 300 200"><rect width="115" height="200" fill="#008751"/><rect x="115" width="185" height="100" fill="#fcd116"/><rect x="115" y="100" width="185" height="100" fill="#e8112d"/></svg>`
+          },
+          {
+            name: "Lesoto",
+            options: ["Botsuana", "Lesoto", "Namíbia", "Essuatíni"],
+            svg: `<svg viewBox="0 0 300 200"><rect width="300" height="60" fill="#00209f"/><rect y="60" width="300" height="80" fill="#ffffff"/><rect y="140" width="300" height="60" fill="#009543"/><circle cx="150" cy="100" r="24" fill="#111"/></svg>`
+          },
+          {
+            name: "Suriname",
+            options: ["Guiana", "Suriname", "Belize", "Jamaica"],
+            svg: `<svg viewBox="0 0 300 200"><rect width="300" height="40" fill="#377e3f"/><rect y="40" width="300" height="20" fill="#fff"/><rect y="60" width="300" height="80" fill="#b40a2d"/><rect y="140" width="300" height="20" fill="#fff"/><rect y="160" width="300" height="40" fill="#377e3f"/><polygon points="150,66 162,102 128,80 172,80 138,102" fill="#ecc81d"/></svg>`
+          },
+          {
+            name: "Botsuana",
+            options: ["Botsuana", "Lesoto", "Zâmbia", "Malawi"],
+            svg: `<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#6da9d2"/><rect y="74" width="300" height="52" fill="#ffffff"/><rect y="83" width="300" height="34" fill="#000000"/></svg>`
+          },
+          {
+            name: "Macedônia do Norte",
+            options: ["Macedônia do Norte", "Quirguistão", "Japão", "Cazaquistão"],
+            svg: `<svg viewBox="0 0 300 200"><rect width="300" height="200" fill="#d20000"/><circle cx="150" cy="100" r="28" fill="#ffe600"/><polygon points="0,0 45,0 150,100" fill="#ffe600"/><polygon points="300,0 255,0 150,100" fill="#ffe600"/><polygon points="0,200 45,200 150,100" fill="#ffe600"/><polygon points="300,200 255,200 150,100" fill="#ffe600"/></svg>`
+          }
+        ]
+      };
+
+      function startBandeiras() {
+        let level = "medio";
+        let score = 0;
+        let streak = 0;
+        let queues = { medio: shuffleCopy(FLAGS_DATA.medio), dificil: shuffleCopy(FLAGS_DATA.dificil) };
+        let current = null;
+        let answered = false;
+        let chosen = null;
+
+        function nextFlag() {
+          if (queues[level].length === 0) {
+            queues[level] = shuffleCopy(FLAGS_DATA[level]);
+          }
+          current = queues[level].pop();
+          answered = false;
+          chosen = null;
+          render();
+        }
+
+        function switchLevel(newLvl) {
+          level = newLvl;
+          if (queues[level].length === 0) queues[level] = shuffleCopy(FLAGS_DATA[level]);
+          nextFlag();
+        }
+
+        function render() {
+          const right = answered && chosen === current.name;
+          stageContent.innerHTML = `
+            <div class="neon-panel rounded-2xl p-4 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-extrabold">
+                  <span class="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/15">
+                    Pontos: <strong class="text-[#00f3ff]">${score}</strong>
+                  </span>
+                  <span class="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/15">
+                    Sequência: <strong class="text-[#00ff9d]">${streak}</strong>
+                  </span>
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" onclick="window.__flagLvl('medio')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${level === "medio" ? "bg-[#9d00ff] text-white glow-purple" : "bg-white/5 text-slate-300 border border-white/10"}">
+                    Médio
+                  </button>
+                  <button type="button" onclick="window.__flagLvl('dificil')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${level === "dificil" ? "bg-[#9d00ff] text-white glow-purple" : "bg-white/5 text-slate-300 border border-white/10"}">
+                    Difícil
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <div class="md:col-span-5 rounded-2xl bg-[#070718] border-2 border-[#00f3ff]/35 p-4 flex items-center justify-center glow-cyan">
+                  <div class="w-full max-w-[300px] aspect-[3/2] [&>svg]:w-full [&>svg]:h-full [&>svg]:rounded-lg">
+                    ${current.svg}
+                  </div>
+                </div>
+
+                <div class="md:col-span-7 space-y-3">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    ${current.options.map((opt) => {
+                      let stateCls = "bg-white/[0.04] hover:bg-[#00f3ff]/10 border-white/15 hover:border-[#00f3ff] text-white";
+                      if (answered) {
+                        if (opt === current.name) {
+                          stateCls = "bg-emerald-500/20 border-2 border-[#00ff9d] text-[#00ff9d] shadow-[0_0_16px_rgba(0,255,157,0.3)]";
+                        } else if (opt === chosen) {
+                          stateCls = "bg-rose-500/20 border-2 border-[#ff2a5f] text-[#ff2a5f] shadow-[0_0_16px_rgba(255,42,95,0.3)]";
+                        } else {
+                          stateCls = "bg-white/[0.02] border-white/10 text-slate-400 opacity-70";
+                        }
+                      }
+                      return `
+                        <button
+                          type="button"
+                          ${answered ? "disabled" : `onclick="window.__flagPick('${opt.replace(/'/g, "\\'")}')"`}
+                          class="p-4 rounded-xl border text-left font-bold text-sm sm:text-base transition ${stateCls} ${answered ? "" : "cursor-pointer"}"
+                        >
+                          ${opt}
+                        </button>
+                      `;
+                    }).join("")}
+                  </div>
+
+                  ${answered ? `
+                    <div class="rounded-xl p-3.5 bg-[#9d00ff]/15 border border-[#9d00ff]/50 text-sm leading-relaxed">
+                      <strong class="text-[#00f3ff]">IA Corretora:</strong>
+                      ${right
+                        ? `Exato! Você identificou corretamente a bandeira de <strong class="text-[#00ff9d]">${current.name}</strong>.`
+                        : `Você marcou <strong class="text-[#ff2a5f]">${chosen}</strong> (vermelho), mas a bandeira correta é <strong class="text-[#00ff9d]">${current.name}</strong> (verde).`}
+                    </div>
+                  ` : ""}
+                </div>
+              </div>
+
+              ${answered ? `
+                <button type="button" onclick="window.__flagNext()" class="btn-next-big cursor-pointer">
+                  PRÓXIMO
+                </button>
+              ` : ""}
+            </div>
+          `;
+        }
+
+        window.__flagLvl = switchLevel;
+        window.__flagPick = function (opt) {
+          if (answered) return;
+          answered = true;
+          chosen = opt;
+          if (opt === current.name) {
+            score += level === "dificil" ? 20 : 10;
+            streak++;
+          } else {
+            streak = 0;
+          }
+          render();
+        };
+        window.__flagNext = nextFlag;
+
+        nextFlag();
+      }
+
+      // =========================================================
+      // 4. QUIZ DE FUTEBOL (Fácil, Médio, Difícil • Fila sem repetição • Correção imediata + PRÓXIMO)
+      // =========================================================
+      const QUIZ_DATA = {
+        facil: [
+          { q: "Quantos jogadores titulares cada equipe tem em campo?", opts: ["9", "10", "11", "12"], ans: 2 },
+          { q: "Qual país conquistou a Copa do Mundo de 2002?", opts: ["Alemanha", "Brasil", "França", "Itália"], ans: 1 },
+          { q: "Qual cartão expulsa um jogador na hora?", opts: ["Amarelo", "Azul", "Verde", "Vermelho"], ans: 3 },
+          { q: "Quanto tempo dura cada tempo regulamentar?", opts: ["30 min", "40 min", "45 min", "50 min"], ans: 2 },
+          { q: "Em qual cidade fica o estádio do Maracanã?", opts: ["São Paulo", "Belo Horizonte", "Rio de Janeiro", "Curitiba"], ans: 2 },
+          { q: "Qual seleção veste tradicionalmente amarelo e azul?", opts: ["Argentina", "Brasil", "Uruguai", "Colômbia"], ans: 1 }
+        ],
+        medio: [
+          { q: "Quem marcou o gol do título da Espanha na Copa de 2010?", opts: ["Xavi", "Iniesta", "Torres", "Villa"], ans: 1 },
+          { q: "Qual clube venceu a Champions League 2022/23?", opts: ["Manchester City", "Inter de Milão", "Liverpool", "Bayern"], ans: 0 },
+          { q: "Em que ano ocorreu a Copa do Mundo no Brasil (7x1)?", opts: ["2010", "2014", "2018", "2022"], ans: 1 },
+          { q: "Qual seleção venceu a primeira Copa do Mundo em 1930?", opts: ["Argentina", "Brasil", "Uruguai", "Itália"], ans: 2 },
+          { q: "Qual clube brasileiro venceu o Mundial de Clubes em 2005?", opts: ["São Paulo", "Internacional", "Grêmio", "Corinthians"], ans: 0 },
+          { q: "Qual país sediou a Copa do Mundo de 1998?", opts: ["Itália", "França", "EUA", "Japão"], ans: 1 }
+        ],
+        dificil: [
+          { q: "Quem foi o artilheiro da Copa do Mundo de 1994?", opts: ["Romário", "Stoichkov e Salenko", "Roberto Baggio", "Klinsmann"], ans: 1 },
+          { q: "Qual jogador marcou 5 gols em 9 minutos pelo Bayern em 2015?", opts: ["Thomas Müller", "Robert Lewandowski", "Arjen Robben", "Mario Gómez"], ans: 1 },
+          { q: "Qual seleção surpreendeu ao vencer a Eurocopa de 2004?", opts: ["Dinamarca", "Grécia", "Portugal", "República Tcheca"], ans: 1 },
+          { q: "Em qual estádio aconteceu a final da Copa de 1986?", opts: ["Rose Bowl", "Estádio Azteca", "Monumental", "Wembley"], ans: 1 },
+          { q: "Quantos gols Just Fontaine marcou na Copa de 1958?", opts: ["10", "11", "13", "15"], ans: 2 },
+          { q: "Qual clube venceu o triplete em 2009 com Pep Guardiola?", opts: ["Inter de Milão", "Barcelona", "Bayern", "Manchester United"], ans: 1 }
+        ]
+      };
+
+      function startQuiz() {
+        let level = "facil";
+        let score = 0;
+        let queues = {
+          facil: shuffleCopy(QUIZ_DATA.facil),
+          medio: shuffleCopy(QUIZ_DATA.medio),
+          dificil: shuffleCopy(QUIZ_DATA.dificil)
+        };
+        let current = null;
+        let answered = false;
+        let chosenIdx = null;
+
+        function nextQuestion() {
+          if (queues[level].length === 0) {
+            queues[level] = shuffleCopy(QUIZ_DATA[level]);
+          }
+          current = queues[level].pop();
+          answered = false;
+          chosenIdx = null;
+          render();
+        }
+
+        function switchLevel(newLvl) {
+          level = newLvl;
+          if (queues[level].length === 0) queues[level] = shuffleCopy(QUIZ_DATA[level]);
+          nextQuestion();
+        }
+
+        function render() {
+          const isRight = answered && chosenIdx === current.ans;
+          stageContent.innerHTML = `
+            <div class="neon-panel rounded-2xl p-4 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-extrabold">
+                  <span class="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/15">
+                    Pontos: <span class="text-[#00ff9d]">${score}</span>
+                  </span>
+                  <span class="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/15">
+                    Restantes no ciclo: <span class="text-[#00f3ff]">${queues[level].length}</span>
+                  </span>
+                </div>
+                <div class="flex gap-2">
+                  <button type="button" onclick="window.__quizLvl('facil')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${level === "facil" ? "bg-[#9d00ff] text-white glow-purple" : "bg-white/5 text-slate-300 border border-white/10"}">
+                    Fácil
+                  </button>
+                  <button type="button" onclick="window.__quizLvl('medio')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${level === "medio" ? "bg-[#9d00ff] text-white glow-purple" : "bg-white/5 text-slate-300 border border-white/10"}">
+                    Médio
+                  </button>
+                  <button type="button" onclick="window.__quizLvl('dificil')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${level === "dificil" ? "bg-[#9d00ff] text-white glow-purple" : "bg-white/5 text-slate-300 border border-white/10"}">
+                    Difícil
+                  </button>
+                </div>
+              </div>
+
+              <h3 class="text-lg sm:text-xl font-black text-white mb-4">${current.q}</h3>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${current.opts.map((opt, idx) => {
+                  let cls = "bg-white/[0.04] hover:bg-[#00f3ff]/10 border-white/15 hover:border-[#00f3ff] text-white";
+                  if (answered) {
+                    if (idx === current.ans) {
+                      cls = "bg-emerald-500/20 border-2 border-[#00ff9d] text-[#00ff9d] shadow-[0_0_16px_rgba(0,255,157,0.3)]";
+                    } else if (idx === chosenIdx) {
+                      cls = "bg-rose-500/20 border-2 border-[#ff2a5f] text-[#ff2a5f] shadow-[0_0_16px_rgba(255,42,95,0.3)]";
+                    } else {
+                      cls = "bg-white/[0.02] border-white/10 text-slate-400 opacity-70";
+                    }
+                  }
+                  return `
+                    <button
+                      type="button"
+                      ${answered ? "disabled" : `onclick="window.__quizPick(${idx})"`}
+                      class="p-4 rounded-xl border text-left font-bold text-sm sm:text-base transition ${cls} ${answered ? "" : "cursor-pointer"}"
+                    >
+                      ${opt}
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+
+              ${answered ? `
+                <div class="mt-4 rounded-xl p-3.5 bg-[#9d00ff]/15 border border-[#9d00ff]/50 text-sm">
+                  <strong class="text-[#00f3ff]">Correção:</strong>
+                  ${isRight
+                    ? `Acertou! Resposta correta: <strong class="text-[#00ff9d]">${current.opts[current.ans]}</strong>.`
+                    : `Você marcou <strong class="text-[#ff2a5f]">${current.opts[chosenIdx]}</strong>. Correta: <strong class="text-[#00ff9d]">${current.opts[current.ans]}</strong>.`}
+                </div>
+                <button type="button" onclick="window.__quizNext()" class="btn-next-big cursor-pointer">
+                  PRÓXIMO
+                </button>
+              ` : ""}
+            </div>
+          `;
+        }
+
+        window.__quizLvl = switchLevel;
+        window.__quizPick = function (idx) {
+          if (answered) return;
+          answered = true;
+          chosenIdx = idx;
+          if (idx === current.ans) {
+            score += level === "dificil" ? 30 : level === "medio" ? 20 : 10;
+          }
+          render();
+        };
+        window.__quizNext = nextQuestion;
+
+        nextQuestion();
+      }
+
+      // =========================================================
+      // 5. ADEDONHA (Cronômetro 2:00, anti-invenção, Validar +10 / Contestar 0)
+      // =========================================================
+      const ADEDONHA_CATS = ["Nome", "Animal", "Cidade ou País", "Objeto"];
+      const ADEDONHA_KNOWN = {
+        "Nome": ["ANA", "BRUNO", "CARLA", "DIEGO", "EDUARDA", "FELIPE", "GABRIELA", "HENRIQUE", "ISABELA", "JOAO", "KARINA", "LUCAS", "MARIANA", "NATHAN", "OTAVIO", "PAULA", "RAFAEL", "SOFIA", "TIAGO", "VALENTINA"],
+        "Animal": ["ARARA", "BALEIA", "CAPIVARA", "DELFIM", "ELEFANTE", "FLAMINGO", "GATO", "HIPOPOTAMO", "IGUANA", "JACARE", "COALA", "LEAO", "MACACO", "ONCA", "PANDA", "QUATI", "RAPOSA", "TATU", "URSO", "ZEBRA"],
+        "Cidade ou País": ["AMSTERDA", "BELEM", "CURITIBA", "DUBAI", "ESTOCOLMO", "FORTALEZA", "GENEBRA", "HELSINQUE", "ISTAMBUL", "JACARTA", "KIOTO", "LISBOA", "MADRI", "NAIROBI", "OSLO", "PARIS", "QUITO", "ROMA", "SEUL", "TOQUIO"],
+        "Objeto": ["ANCORA", "BUSSOLA", "CADEIRA", "DADO", "ESPELHO", "FACA", "GUITARRA", "HOLOFOTE", "IMA", "JANELA", "LAMPADA", "MARTELO", "NAVALHA", "OCULOS", "PANELA", "QUADRO", "RELOGIO", "TESOURA", "URNA", "VELA"]
+      };
+
+      function isGibberishWord(clean) {
+        if (clean.length < 2) return true;
+        if (/^(.)\1+$/.test(clean)) return true;
+        if (/([A-Z])\1{2,}/.test(clean)) return true;
+        if (clean.length > 2 && !/[AEIOU]/.test(clean)) return true;
+        const randomKeys = ["ASDF", "QWER", "ZXCV", "BLABLA", "XABLAU", "TESTE123"];
+        if (randomKeys.some((pat) => clean.includes(pat))) return true;
+        return false;
+      }
+
+      function startAdedonha() {
+        clearInterval(adedonhaTimer);
+        const poolLetters = "ABCDEFGHJKLMOPQRSTV".split("");
+        const letter = poolLetters[Math.floor(Math.random() * poolLetters.length)];
+        let secondsLeft = 120;
+        let finished = false;
+        const inputs = { "Nome": "", "Animal": "", "Cidade ou País": "", "Objeto": "" };
+        let statusMap = {};
+
+        function formatClock(sec) {
+          const m = Math.floor(sec / 60);
+          const s = sec % 60;
+          return `${m}:${String(s).padStart(2, "0")}`;
+        }
+
+        function evaluateWords() {
+          const nextMap = {};
+          for (const cat of ADEDONHA_CATS) {
+            const clean = normalizeStr(inputs[cat]);
+            if (!clean) {
+              nextMap[cat] = { kind: "empty", text: "Em branco (0 pts)", pts: 0 };
+              continue;
+            }
+            if (!clean.startsWith(letter)) {
+              nextMap[cat] = { kind: "blocked", text: `Letra errada — deve começar com ${letter} (0 pts)`, pts: 0 };
+              continue;
+            }
+            if (isGibberishWord(clean)) {
+              nextMap[cat] = { kind: "blocked", text: "Bloqueado — palavra inventada ou inválida (0 pts)", pts: 0 };
+              continue;
+            }
+            const known = ADEDONHA_KNOWN[cat] || [];
+            const matched = known.some((w) => w === clean || `${w}S` === clean || `${w}ES` === clean);
+            if (matched) {
+              nextMap[cat] = { kind: "valid", text: "Válida no dicionário (+10 pts)", pts: 10 };
+            } else {
+              const prev = statusMap[cat];
+              if (prev && (prev.kind === "manual-valid" || prev.kind === "contested")) {
+                nextMap[cat] = prev;
+              } else {
+                nextMap[cat] = {
+                  kind: "dispute",
+                  text: "Fora da base padrão — Validar ou Contestar",
+                  pts: 0
+                };
+              }
+            }
+          }
+          statusMap = nextMap;
+        }
+
+        function totalPts() {
+          return Object.values(statusMap).reduce((sum, item) => sum + (item.pts || 0), 0);
+        }
+
+        function tick() {
+          clearInterval(adedonhaTimer);
+          adedonhaTimer = setInterval(() => {
+            if (finished) return;
+            secondsLeft = Math.max(0, secondsLeft - 1);
+            const clockEl = document.getElementById("ade-clock");
+            if (clockEl) {
+              clockEl.textContent = formatClock(secondsLeft);
+              if (secondsLeft <= 20) {
+                clockEl.classList.add("text-[#ff2a5f]", "border-[#ff2a5f]", "timer-pulse");
+              }
+            }
+            if (secondsLeft === 0) {
+              finished = true;
+              clearInterval(adedonhaTimer);
+              evaluateWords();
+              render();
+            }
+          }, 1000);
+        }
+
+        function render() {
+          stageContent.innerHTML = `
+            <div class="neon-panel rounded-2xl p-4 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                <div class="flex items-center gap-3.5">
+                  <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#00f3ff] to-[#ff007f] text-[#060612] font-display text-3xl font-black flex items-center justify-center glow-cyan">
+                    ${letter}
+                  </div>
+                  <div>
+                    <div class="text-xs uppercase tracking-widest text-slate-400 font-bold">Letra Sorteada</div>
+                    <div class="text-base sm:text-lg font-extrabold text-white">Preencha com a letra ${letter}</div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                  <div class="px-3.5 py-2 rounded-xl bg-white/5 border border-white/15 text-xs sm:text-sm font-extrabold">
+                    Pontos: <span class="text-[#00ff9d]">${totalPts()}</span>
+                  </div>
+                  <div id="ade-clock" class="px-4 py-2 rounded-xl bg-white/5 border-2 border-[#00f3ff] text-[#00f3ff] font-display text-xl sm:text-2xl font-black tabular-nums ${secondsLeft <= 20 ? "text-[#ff2a5f] border-[#ff2a5f] timer-pulse" : ""}">
+                    ${formatClock(secondsLeft)}
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                ${ADEDONHA_CATS.map((cat) => {
+                  const st = statusMap[cat];
+                  let badge = "";
+                  let disputeBtns = "";
+                  if (st) {
+                    let cls = "bg-amber-400/15 text-amber-300 border-amber-400/40";
+                    if (st.kind === "valid" || st.kind === "manual-valid") {
+                      cls = "bg-emerald-500/15 text-[#00ff9d] border-[#00ff9d]/40";
+                    } else if (st.kind === "blocked" || st.kind === "contested") {
+                      cls = "bg-rose-500/15 text-[#ff2a5f] border-[#ff2a5f]/40";
+                    }
+                    badge = `<div class="mt-2 inline-block px-2.5 py-1 rounded-full border text-xs font-extrabold ${cls}">${st.text}</div>`;
+
+                    if (st.kind === "dispute" || st.kind === "manual-valid" || st.kind === "contested") {
+                      disputeBtns = `
+                        <div class="mt-2.5 flex flex-wrap gap-2">
+                          <button type="button" onclick="window.__adeDecide('${cat.replace(/'/g, "\\'")}', true)" class="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-[#00ff9d] text-[#00ff9d] text-xs font-extrabold cursor-pointer">
+                            Validar (+10)
+                          </button>
+                          <button type="button" onclick="window.__adeDecide('${cat.replace(/'/g, "\\'")}', false)" class="px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-[#ff2a5f] text-[#ff2a5f] text-xs font-extrabold cursor-pointer">
+                            Contestar (0)
+                          </button>
+                        </div>
+                      `;
+                    }
+                  }
+                  return `
+                    <div class="rounded-2xl bg-white/[0.03] border border-white/10 p-4">
+                      <label for="ade-in-${cat}" class="block text-xs font-extrabold uppercase tracking-wider text-[#00f3ff] mb-1.5">
+                        ${cat} (${letter})
+                      </label>
+                      <input
+                        id="ade-in-${cat}"
+                        type="text"
+                        value="${inputs[cat]}"
+                        oninput="window.__adeType('${cat.replace(/'/g, "\\'")}', this.value)"
+                        placeholder="Digite com ${letter}..."
+                        class="w-full px-3 py-2.5 rounded-xl bg-[#070718] border border-white/15 focus:border-[#00f3ff] focus:outline-none text-sm text-white"
+                      />
+                      ${badge}
+                      ${disputeBtns}
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+
+              <div class="flex flex-wrap gap-3">
+                <button type="button" onclick="window.__adeCheck()" class="px-4 py-2.5 rounded-xl bg-[#00f3ff] text-[#060612] font-extrabold text-xs sm:text-sm glow-cyan cursor-pointer">
+                  Conferir Rodada
+                </button>
+                <button type="button" onclick="window.__adeStop()" class="px-4 py-2.5 rounded-xl bg-[#ff007f] text-white font-extrabold text-xs sm:text-sm glow-pink cursor-pointer">
+                  STOP!
+                </button>
+                <button type="button" onclick="window.__adeNew()" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-extrabold text-xs sm:text-sm cursor-pointer">
+                  Nova Rodada (2:00)
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        window.__adeType = function (cat, val) {
+          inputs[cat] = val;
+        };
+        window.__adeCheck = function () {
+          evaluateWords();
+          render();
+        };
+        window.__adeStop = function () {
+          finished = true;
+          clearInterval(adedonhaTimer);
+          evaluateWords();
+          render();
+        };
+        window.__adeDecide = function (cat, accept) {
+          statusMap[cat] = accept
+            ? { kind: "manual-valid", text: "Validado manualmente (+10 pts)", pts: 10 }
+            : { kind: "contested", text: "Contestado (0 pts)", pts: 0 };
+          render();
+        };
+        window.__adeNew = startAdedonha;
+
+        render();
+        tick();
+      }
+
+      // =========================================================
+      // 6. MONTE SEU TIME (Elencos exclusivos por posição GOL, ZAG, LAT, MEI, ATA • maior -> menor GER • Cristiano Ronaldo, Neymar e Lionel Messi incluídos)
+      // =========================================================
+      const ROSTER = [
+        // GOL
+        { name: "Thibaut Courtois", pos: "GOL", ger: 90 },
+        { name: "Alisson Becker", pos: "GOL", ger: 89 },
+        { name: "Gianluigi Donnarumma", pos: "GOL", ger: 88 },
+        { name: "Ederson Moraes", pos: "GOL", ger: 88 },
+        { name: "Gregor Kobel", pos: "GOL", ger: 87 },
+        { name: "Emiliano Martínez", pos: "GOL", ger: 86 },
+        { name: "Diogo Costa", pos: "GOL", ger: 85 },
+
+        // ZAG
+        { name: "Virgil van Dijk", pos: "ZAG", ger: 90 },
+        { name: "Rúben Dias", pos: "ZAG", ger: 89 },
+        { name: "William Saliba", pos: "ZAG", ger: 88 },
+        { name: "Antonio Rüdiger", pos: "ZAG", ger: 88 },
+        { name: "Alessandro Bastoni", pos: "ZAG", ger: 87 },
+        { name: "Marquinhos", pos: "ZAG", ger: 87 },
+        { name: "Éder Militão", pos: "ZAG", ger: 86 },
+        { name: "Kim Min-jae", pos: "ZAG", ger: 85 },
+
+        // LAT
+        { name: "Achraf Hakimi", pos: "LAT", ger: 88 },
+        { name: "Theo Hernández", pos: "LAT", ger: 88 },
+        { name: "Trent Alexander-Arnold", pos: "LAT", ger: 87 },
+        { name: "Alphonso Davies", pos: "LAT", ger: 86 },
+        { name: "Federico Dimarco", pos: "LAT", ger: 86 },
+        { name: "Jeremie Frimpong", pos: "LAT", ger: 85 },
+        { name: "Nuno Mendes", pos: "LAT", ger: 85 },
+
+        // MEI (inclui Lionel Messi e Neymar)
+        { name: "Lionel Messi", pos: "MEI", ger: 93 },
+        { name: "Jude Bellingham", pos: "MEI", ger: 91 },
+        { name: "Rodri Hernández", pos: "MEI", ger: 91 },
+        { name: "Kevin De Bruyne", pos: "MEI", ger: 90 },
+        { name: "Neymar", pos: "MEI", ger: 90 },
+        { name: "Federico Valverde", pos: "MEI", ger: 89 },
+        { name: "Martin Ødegaard", pos: "MEI", ger: 89 },
+        { name: "Florian Wirtz", pos: "MEI", ger: 88 },
+        { name: "Pedri González", pos: "MEI", ger: 87 },
+        { name: "Bruno Guimarães", pos: "MEI", ger: 86 },
+
+        // ATA (inclui Cristiano Ronaldo)
+        { name: "Cristiano Ronaldo", pos: "ATA", ger: 93 },
+        { name: "Kylian Mbappé", pos: "ATA", ger: 92 },
+        { name: "Erling Haaland", pos: "ATA", ger: 91 },
+        { name: "Vinícius Júnior", pos: "ATA", ger: 91 },
+        { name: "Mohamed Salah", pos: "ATA", ger: 90 },
+        { name: "Harry Kane", pos: "ATA", ger: 90 },
+        { name: "Lautaro Martínez", pos: "ATA", ger: 89 },
+        { name: "Bukayo Saka", pos: "ATA", ger: 88 },
+        { name: "Lamine Yamal", pos: "ATA", ger: 88 }
+      ];
+
+      const SLOTS_433 = [
+        { id: "ATA-1", pos: "ATA", label: "PE / ATA", row: 0 },
+        { id: "ATA-2", pos: "ATA", label: "CA / ATA", row: 0 },
+        { id: "ATA-3", pos: "ATA", label: "PD / ATA", row: 0 },
+        { id: "MEI-1", pos: "MEI", label: "MEI", row: 1 },
+        { id: "MEI-2", pos: "MEI", label: "VOL / MEI", row: 1 },
+        { id: "MEI-3", pos: "MEI", label: "MC / MEI", row: 1 },
+        { id: "LAT-1", pos: "LAT", label: "LE / LAT", row: 2 },
+        { id: "ZAG-1", pos: "ZAG", label: "ZAG", row: 2 },
+        { id: "ZAG-2", pos: "ZAG", label: "ZAG", row: 2 },
+        { id: "LAT-2", pos: "LAT", label: "LD / LAT", row: 2 },
+        { id: "GOL-1", pos: "GOL", label: "GOL", row: 3 }
+      ];
+
+      function startMonteTime() {
+        let squad = {};
+        let activeSlotId = "ATA-2";
+        let query = "";
+
+        function currentSlot() {
+          return SLOTS_433.find((s) => s.id === activeSlotId) || SLOTS_433[1];
+        }
+
+        function avgGer() {
+          const list = Object.values(squad).filter(Boolean);
+          if (!list.length) return "0.0";
+          const sum = list.reduce((acc, p) => acc + p.ger, 0);
+          return (sum / list.length).toFixed(1);
+        }
+
+        function render() {
+          const slot = currentSlot();
+          const used = new Set(Object.values(squad).filter(Boolean).map((p) => p.name));
+          const sortedCandidates = ROSTER
+            .filter((p) => p.pos === slot.pos)
+            .filter((p) => normalizeStr(p.name).includes(normalizeStr(query)))
+            .sort((a, b) => b.ger - a.ger);
+
+          const pitchRows = [0, 1, 2, 3].map((rIdx) => {
+            const rowSlots = SLOTS_433.filter((s) => s.row === rIdx);
+            return `
+              <div class="flex flex-wrap justify-center gap-2.5">
+                ${rowSlots.map((s) => {
+                  const picked = squad[s.id];
+                  const isSel = s.id === activeSlotId;
+                  return `
+                    <button
+                      type="button"
+                      onclick="window.__pickSlot('${s.id}')"
+                      class="slot-btn ${picked ? "filled" : ""} ${isSel ? "active-slot" : ""} cursor-pointer"
+                    >
+                      <span class="text-[10px] font-black uppercase tracking-wider text-[#ff007f]">${s.label}</span>
+                      <span class="text-xs font-extrabold text-white mt-1 line-clamp-1">${picked ? picked.name : "Vazio"}</span>
+                      <span class="text-xs font-black text-[#00ff9d] mt-1">${picked ? `GER ${picked.ger}` : "+"}</span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            `;
+          }).join("");
+
+          stageContent.innerHTML = `
+            <div class="neon-panel rounded-2xl p-4 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm font-extrabold">
+                  <span class="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/15">
+                    Escalados: <span class="text-[#00f3ff]">${Object.values(squad).filter(Boolean).length}/11</span>
+                  </span>
+                  <span class="px-3.5 py-1.5 rounded-full bg-white/5 border border-white/15">
+                    GER Médio: <span class="text-[#00ff9d]">${avgGer()}</span>
+                  </span>
+                  <span class="px-3.5 py-1.5 rounded-full bg-[#ff007f]/15 border border-[#ff007f]/40 text-[#ff007f]">
+                    Posição: ${slot.label} (${slot.pos})
+                  </span>
+                </div>
+                <button type="button" onclick="window.__clearSquad()" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-[#ff2a5f] text-[#ff2a5f] font-extrabold text-xs sm:text-sm cursor-pointer">
+                  Limpar Time
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-7">
+                  <div class="pitch-box">${pitchRows}</div>
+                </div>
+
+                <div class="lg:col-span-5 rounded-2xl bg-white/[0.03] border border-white/10 p-4 sm:p-5 space-y-3">
+                  <div>
+                    <h3 class="font-display text-base font-black text-[#00f3ff]">
+                      ${slot.pos} — Maior para Menor GER
+                    </h3>
+                    <p class="text-xs text-slate-300 mt-0.5">
+                      Elenco exclusivo da posição ${slot.pos}, ordenado do maior ao menor GER.
+                    </p>
+                  </div>
+
+                  <input
+                    id="squad-search-input"
+                    type="text"
+                    value="${query}"
+                    oninput="window.__searchSquad(this.value, this.selectionStart)"
+                    placeholder="Buscar jogador em ${slot.pos}..."
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#070718] border border-white/15 focus:border-[#00f3ff] focus:outline-none text-sm text-white"
+                  />
+
+                  <div class="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+                    ${sortedCandidates.map((p) => {
+                      const inOtherSlot = used.has(p.name) && squad[activeSlotId]?.name !== p.name;
+                      return `
+                        <div class="flex items-center justify-between gap-2.5 p-3 rounded-xl bg-[#070718]/90 border border-white/10 hover:border-[#00f3ff]/60 transition">
+                          <div class="min-w-0">
+                            <div class="font-bold text-sm text-white truncate">${p.name}</div>
+                            <div class="text-xs text-slate-400">Posição exclusiva: ${p.pos}</div>
+                          </div>
+                          <div class="flex items-center gap-2 shrink-0">
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-[#00ff9d]/40 text-[#00ff9d] font-black text-xs">
+                              GER ${p.ger}
+                            </span>
+                            <button
+                              type="button"
+                              ${inOtherSlot ? "disabled" : `onclick="window.__assignPlayer('${p.name.replace(/'/g, "\\'")}')"`}
+                              class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${inOtherSlot
+                                ? "bg-white/5 text-slate-500 cursor-not-allowed"
+                                : "bg-[#00f3ff] text-[#060612] hover:brightness-105 cursor-pointer"}"
+                            >
+                              ${inOtherSlot ? "Em campo" : "Escalar"}
+                            </button>
+                          </div>
+                        </div>
+                      `;
+                    }).join("")}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        window.__pickSlot = function (slotId) {
+          activeSlotId = slotId;
+          query = "";
+          render();
+        };
+
+        window.__searchSquad = function (val, caretPos) {
+          query = val;
+          render();
+          const el = document.getElementById("squad-search-input");
+          if (el) {
+            el.focus();
+            const pos = typeof caretPos === "number" ? caretPos : val.length;
+            el.setSelectionRange(pos, pos);
+          }
+        };
+
+        window.__assignPlayer = function (playerName) {
+          const found = ROSTER.find((p) => p.name === playerName);
+          if (found) {
+            squad[activeSlotId] = found;
+            render();
+          }
+        };
+
+        window.__clearSquad = function () {
+          squad = {};
+          render();
+        };
+
+        render();
+      }
+    })();
+  </script>
+</body>
+</html>
+```
